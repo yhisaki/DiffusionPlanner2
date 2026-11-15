@@ -40,6 +40,12 @@ class PlannerILQRRefinement:
     Position tracking uses longitudinal and lateral errors in each reference
     pose's heading frame. The solver starts from the recorded velocity and
     steering angle, not from the speed and steering noise of the input history.
+
+    When the ego is moving below ``straight_stop_max_speed_mps`` and the
+    reference future decelerates to a stop with
+    a near-zero steering angle at the stop point, the lateral position weight is
+    set to zero. Otherwise the solver steers to hit the recorded stop position
+    exactly, which leaves the stopped ego tilted against the lane.
     """
 
     def __init__(
@@ -60,8 +66,12 @@ class PlannerILQRRefinement:
         steering_rate_limit_rps: float = 1.0,
         max_iterations: int = 15,
         convergence_tolerance: float = 1e-4,
+        straight_stop_steering_threshold_rad: float = 0.05,
+        straight_stop_max_speed_mps: float = 3.0,
     ) -> None:
         self.dt = time_step_s
+        self.straight_stop_steering_threshold = straight_stop_steering_threshold_rad
+        self.straight_stop_max_speed = straight_stop_max_speed_mps
         self.stop_speed_threshold = stop_speed_threshold
         self.q = np.asarray(
             (
@@ -143,6 +153,12 @@ class PlannerILQRRefinement:
             -self.steering_limit,
             self.steering_limit,
         )
+        q, qf = self.q, self.qf
+        if self._is_straight_stop(initial_state[3], future):
+            q = q.copy()
+            qf = qf.copy()
+            q[1] = 0.0
+            qf[1] = 0.0
         # Initial guess: the inputs that follow the reference velocity and steering.
         controls = np.diff(reference[:, 3:], axis=0) / self.dt
         solved, states, _ = _solve(
@@ -151,8 +167,8 @@ class PlannerILQRRefinement:
             controls,
             self.dt,
             wheelbase,
-            self.q,
-            self.qf,
+            q,
+            qf,
             self.r,
             float(self.velocity_bounds[0]),
             float(self.velocity_bounds[1]),
@@ -177,6 +193,20 @@ class PlannerILQRRefinement:
             states[1:, 3] * np.tan(states[1:, 4]) / wheelbase
         )
         return result.astype(future.dtype, copy=False)
+
+    def _is_straight_stop(self, current_velocity: float, future: NDArray[Any]) -> bool:
+        """Whether the slowly moving ego is decelerating to a stop with near-zero steering."""
+        if not (
+            self.stop_speed_threshold < current_velocity <= self.straight_stop_max_speed
+        ):
+            return False
+        stop_indices = np.flatnonzero(
+            future[:, EGO_VELOCITY_INDEX] <= self.stop_speed_threshold
+        )
+        if len(stop_indices) == 0:
+            return False
+        stop_steering = float(future[stop_indices[0], EGO_STEERING_INDEX])
+        return abs(stop_steering) <= self.straight_stop_steering_threshold
 
 
 # The solver below is compiled with numba. States are [x, y, yaw, velocity, steering]
