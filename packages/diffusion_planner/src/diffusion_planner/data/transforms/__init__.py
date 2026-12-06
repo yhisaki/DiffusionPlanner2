@@ -7,6 +7,7 @@ from .fix_stop_point import PlannerFixStopPoint
 from .frenet_refinement import PlannerFrenetRefinement
 from .goal import PlannerGoalTransform
 from .ilqr_refinement import PlannerILQRRefinement
+from .lateral_acceleration_limit import PlannerLateralAccelerationLimit
 from .normalization import PlannerDataNormalizer
 from .pose_augmentation import apply_pose_augmentation
 from .start_decision_augmentation import PlannerStartDecisionAugmentation
@@ -27,6 +28,7 @@ __all__ = [
     "PlannerFrenetRefinement",
     "PlannerGoalTransform",
     "PlannerILQRRefinement",
+    "PlannerLateralAccelerationLimit",
     "PoseAugmentationCase",
     "PlannerStartDecisionAugmentation",
     "PlannerTurnIndicatorAugmentation",

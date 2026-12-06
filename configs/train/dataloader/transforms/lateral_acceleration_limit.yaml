@@ -1,0 +1,8 @@
+# Runs first: retimes the recorded ego history and future along their path so that the
+# lateral acceleration stays under the limit. The current pose is kept; only the speeds,
+# the current speed included, change.
+_target_: diffusion_planner.data.transforms.PlannerLateralAccelerationLimit
+max_lateral_acceleration: 0.75
+curvature_window_m: 2.0
+time_step_s: 0.1
+moving_speed_threshold: 0.05

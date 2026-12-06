@@ -1,6 +1,7 @@
 # The dataset is nested here rather than being its own group: it exists only to feed this
 # loader, and Hydra instantiates it recursively when the loader is built.
 defaults:
+  - /train/dataloader/transforms@_global_.transform_configs.lateral_acceleration_limit: lateral_acceleration_limit
   - /train/dataloader/transforms@_global_.transform_configs.ego_shape_augmentation: ego_shape_augmentation
   - /train/dataloader/transforms@_global_.transform_configs.start_decision_augmentation: start_decision_augmentation
   - /train/dataloader/transforms@_global_.transform_configs.fix_stop_point: fix_stop_point
@@ -20,6 +21,7 @@ dataset:
   _target_: diffusion_planner.data.PlannerDataset
   parquet_path: ???
   transforms:
+    - ${transform_configs.lateral_acceleration_limit}
     - ${transform_configs.ego_shape_augmentation}
     - ${transform_configs.start_decision_augmentation}
     - ${transform_configs.fix_stop_point}
