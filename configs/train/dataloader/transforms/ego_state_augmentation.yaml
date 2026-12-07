@@ -25,3 +25,18 @@ stopped_in_intersection:
   steering:
     offset_range: [-0.05, 0.05]
     probability: 0.5
+# Selected when |current steering angle| >= steering_threshold [rad] and the ego
+# is not stopped in an intersection.
+curving:
+  steering_threshold: 0.1
+  pose:
+    probability: 0.8
+    longitudinal_offset_range: [0.0, 0.0]
+    lateral_offset_range: [-1.5, 1.5]
+    yaw_offset_range: [-0.261799, 0.261799]
+  speed:
+    scale_range: [0.6, 1.4]
+    probability: 0.8
+  steering:
+    offset_range: [-0.174533, 0.174533]
+    probability: 0.8

@@ -23,14 +23,18 @@ class PoseAugmentationCase(Enum):
 
     NORMAL = "normal_case"
     STOPPED_IN_INTERSECTION = "stopped_in_intersection"
+    CURVING = "curving"
 
 
 class PlannerEgoStateAugmentation:
     """Move the ego pose, recenter the scene, then perturb the ego velocity and
     steering histories.
 
-    Each case (normal / stopped in an intersection) has its own pose, speed and
-    steering settings. The case is selected once from the input frame.
+    Each case (normal / stopped in an intersection / curving) has its own pose,
+    speed and steering settings. The case is selected once from the input frame,
+    in this order: stopped in an intersection, curving (the absolute current
+    steering angle is at least ``curving["steering_threshold"]``), normal.
+    Without a ``curving`` config the curving case is never selected.
 
     The future is not refined here. Only a pose offset marks the frame for the
     refinement transform that runs afterwards, which reconnects the future from
@@ -42,13 +46,17 @@ class PlannerEgoStateAugmentation:
         self,
         normal_case: Mapping[str, Any],
         stopped_in_intersection: Mapping[str, Any],
+        curving: Mapping[str, Any] | None = None,
     ) -> None:
         self.normal_case = dict(normal_case)
         self.stopped_in_intersection = dict(stopped_in_intersection)
+        self.curving = None if curving is None else dict(curving)
         self._case_configs = {
             PoseAugmentationCase.NORMAL: self.normal_case,
             PoseAugmentationCase.STOPPED_IN_INTERSECTION: self.stopped_in_intersection,
         }
+        if self.curving is not None:
+            self._case_configs[PoseAugmentationCase.CURVING] = self.curving
 
     def __call__(self, input_data: FrameLike) -> Frame:
         case_config = self._case_configs[self._select_case(input_data)]
@@ -117,6 +125,10 @@ class PlannerEgoStateAugmentation:
         )
         if is_stopped and is_point_in_intersection(input_data, current_state[:2]):
             return PoseAugmentationCase.STOPPED_IN_INTERSECTION
+        if self.curving is not None and abs(
+            float(current_state[EGO_STEERING_INDEX])
+        ) >= float(self.curving["steering_threshold"]):
+            return PoseAugmentationCase.CURVING
         return PoseAugmentationCase.NORMAL
 
     @staticmethod
