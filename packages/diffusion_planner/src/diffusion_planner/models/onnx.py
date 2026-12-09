@@ -38,6 +38,7 @@ PLANNER_INPUT_NAMES = (
     "road_borders",
     "goal_pose",
     "ego_shape",
+    "lateral_acceleration_limit",
     "turn_indicators",
 )
 
@@ -71,6 +72,7 @@ class DiffusionPlannerOnnxWrapper(nn.Module):
         road_borders: torch.Tensor,
         goal_pose: torch.Tensor,
         ego_shape: torch.Tensor,
+        lateral_acceleration_limit: torch.Tensor,
         turn_indicators: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Generate trajectories and turn-indicator logits."""
@@ -93,6 +95,7 @@ class DiffusionPlannerOnnxWrapper(nn.Module):
                     road_borders,
                     goal_pose,
                     ego_shape,
+                    lateral_acceleration_limit,
                     turn_indicators,
                 ),
                 strict=True,

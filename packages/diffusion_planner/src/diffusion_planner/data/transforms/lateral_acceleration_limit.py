@@ -10,6 +10,9 @@ import numpy as np
 from numba import njit
 from numpy.typing import NDArray
 
+from ..constant import (
+    LATERAL_ACCELERATION_LIMIT_KEY,
+)
 from ..dimensions import EGO_VELOCITY_INDEX, EGO_YAW_RATE_INDEX
 from .base import Frame, FrameLike
 
@@ -43,21 +46,32 @@ class PlannerLateralAccelerationLimit:
     stationary interval keeps its 0.1 s, so a stop keeps its duration. Speed and yaw
     rate scale with the slowdown; the steering angle, a function of the path, is
     interpolated, so the current steering angle is unchanged.
+
+    The limit is drawn per frame, uniformly from [min_lateral_acceleration,
+    max_lateral_acceleration], and stored as the model input
+    ``lateral_acceleration_limit`` `(1,)`: the model learns to drive under the limit it
+    is given. A frame that cannot be retimed (padded history, missing future) gets
+    max_lateral_acceleration, the loosest limit of the range: its labels stay as
+    recorded.
     """
 
     def __init__(
         self,
-        max_lateral_acceleration: float = 0.75,
+        min_lateral_acceleration: float = 0.5,
+        max_lateral_acceleration: float = 2.0,
         curvature_window_m: float = 2.0,
         time_step_s: float = 0.1,
         moving_speed_threshold: float = 0.05,
     ) -> None:
-        if max_lateral_acceleration <= 0.0:
-            raise ValueError("max_lateral_acceleration must be positive")
+        if not 0.0 < min_lateral_acceleration <= max_lateral_acceleration:
+            raise ValueError(
+                "require 0 < min_lateral_acceleration <= max_lateral_acceleration"
+            )
         if curvature_window_m <= 0.0:
             raise ValueError("curvature_window_m must be positive")
         if time_step_s <= 0.0:
             raise ValueError("time_step_s must be positive")
+        self.min_lateral_acceleration = min_lateral_acceleration
         self.max_lateral_acceleration = max_lateral_acceleration
         self.curvature_window_m = curvature_window_m
         self.dt = time_step_s
@@ -65,17 +79,31 @@ class PlannerLateralAccelerationLimit:
 
     def __call__(self, input_data: FrameLike) -> Frame:
         output = dict(input_data)
+        output[LATERAL_ACCELERATION_LIMIT_KEY] = np.array(
+            [self.max_lateral_acceleration], dtype=np.float32
+        )
         past = input_data.get("ego_agent_past")
         future = input_data.get("ego_agent_future")
         if past is None or future is None or len(past) == 0 or len(future) < 2:
             return output
-        limited = self.limit_sequence(past, future)
+        if np.any(np.linalg.norm(past[:, 2:4], axis=-1) < _MIN_HEADING_NORM):
+            return output
+        limit = float(
+            np.random.uniform(
+                self.min_lateral_acceleration, self.max_lateral_acceleration
+            )
+        )
+        output[LATERAL_ACCELERATION_LIMIT_KEY] = np.array([limit], dtype=np.float32)
+        limited = self.limit_sequence(past, future, limit)
         if limited is not None:
             output["ego_agent_past"], output["ego_agent_future"] = limited
         return output
 
     def limit_sequence(
-        self, past: NDArray[Any], future: NDArray[Any]
+        self,
+        past: NDArray[Any],
+        future: NDArray[Any],
+        max_lateral_acceleration: float,
     ) -> tuple[NDArray[Any], NDArray[Any]] | None:
         """The retimed history and future, or None when the recorded motion is
         within the limit or the history has padded rows."""
@@ -86,7 +114,7 @@ class PlannerLateralAccelerationLimit:
             points,
             len(past) - 1,
             self.dt,
-            self.max_lateral_acceleration,
+            max_lateral_acceleration,
             self.curvature_window_m,
             self.moving_speed_threshold,
             EGO_VELOCITY_INDEX,

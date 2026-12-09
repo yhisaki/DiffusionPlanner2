@@ -89,6 +89,7 @@ FRAME_KEY_NDIMS: dict[str, int] = {
     "road_borders": 3,
     "goal_pose": 1,
     "ego_shape": 1,
+    "lateral_acceleration_limit": 1,
     "turn_indicators": 1,
     "ego_agent_future": 2,
     "neighbor_agents_future": 3,

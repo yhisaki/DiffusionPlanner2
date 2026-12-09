@@ -1,8 +1,12 @@
-# Runs first: retimes the recorded ego history and future along their path so that the
-# lateral acceleration stays under the limit. The current pose is kept; only the speeds,
-# the current speed included, change.
+# Runs first: draws a lateral acceleration limit per frame, uniformly from
+# [min_lateral_acceleration, max_lateral_acceleration], stores it as the model input
+# lateral_acceleration_limit, and retimes the recorded ego history and future along their
+# path so that the lateral acceleration stays under it. The current pose is kept; only the
+# speeds, the current speed included, change. max_lateral_acceleration (2.0 m/s^2, about
+# manual driving's p99.9) is the loosest limit, which leaves the labels almost as recorded.
 _target_: diffusion_planner.data.transforms.PlannerLateralAccelerationLimit
-max_lateral_acceleration: 0.75
+min_lateral_acceleration: 0.5
+max_lateral_acceleration: 2.0
 curvature_window_m: 2.0
 time_step_s: 0.1
 moving_speed_threshold: 0.05

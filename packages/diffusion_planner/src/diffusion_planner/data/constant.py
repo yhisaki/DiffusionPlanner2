@@ -20,6 +20,10 @@ SPEED_SCALE = 15.0
 # Vehicle shapes (agent and ego), in metres.
 VEHICLE_SHAPE_SCALE = 10.0
 
+# Model input: the upper bound of the ego lateral acceleration v^2 |kappa|, `(1,)` in m/s^2, not normalized.
+# Training draws it per frame in `transforms/lateral_acceleration_limit.py` and retimes the ego labels to it.
+LATERAL_ACCELERATION_LIMIT_KEY = "lateral_acceleration_limit"
+
 # Per-step mean / scale `(T, 4)` of the ego future (x, y, cos, sin), the ego target normalization, measured by
 # scripts/dataset/compute_ego_target_stats.py on 50,000 training frames after the training augmentations
 # (h5_dataset_20261113_model_centric_fixed1028 train). x and y: mean / std in metres, std floored at the label jitter

@@ -46,9 +46,9 @@ SLOT_GROUPS: dict[str, tuple[tuple[str, ...], int]] = {
     "stop_lines": (("stop_lines",), NUM_STOP_LINES),
     "road_borders": (("road_borders",), NUM_ROAD_BORDERS),
 }
-# Tokens every frame has besides its slot groups: ego history, goal pose, ego shape and the
-# route waypoint tokens.
-SCENE_FRAME_TOKENS = 3 + NUM_ROUTE_TOKENS
+# Tokens every frame has besides its slot groups: ego history, goal pose, ego shape, ego
+# conditions and the route waypoint tokens.
+SCENE_FRAME_TOKENS = 4 + NUM_ROUTE_TOKENS
 MAX_SCENE_ROWS = sum(num_slots for _, num_slots in SLOT_GROUPS.values()) + (
     SCENE_FRAME_TOKENS
 )

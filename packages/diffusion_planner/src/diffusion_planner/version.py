@@ -19,7 +19,8 @@ SUPPORTED_DATASET_FORMAT_VERSIONS = frozenset({7})
 
 # Model interface version. Bump the major version on changes that break consumers of the
 # exported model (inputs, outputs, normalization); bump the minor version otherwise.
-MODEL_MAJOR_VERSION = 7
+# Version 8 adds the lateral_acceleration_limit input.
+MODEL_MAJOR_VERSION = 8
 MODEL_MINOR_VERSION = 0
 
 ONNX_METADATA_FILENAME = "metadata.json"

@@ -37,6 +37,8 @@ EGO_STEERING_INDEX = 5
 EGO_YAW_RATE_INDEX = 6
 GOAL_POSE_DIM = 4
 EGO_SHAPE_DIM = 4
+# Ego conditions the planner drives under: the lateral acceleration limit.
+EGO_CONDITION_DIM = 1
 EGO_SHAPE_BASE_LINK_TO_FRONT_INDEX = 0
 EGO_SHAPE_LENGTH_INDEX = 1
 EGO_SHAPE_WIDTH_INDEX = 2
@@ -70,5 +72,6 @@ PLANNER_INPUT_SHAPES: dict[str, tuple[int, ...]] = {
     "road_borders": (NUM_ROAD_BORDERS, ROAD_BORDER_LENGTH, 2),
     "goal_pose": (GOAL_POSE_DIM,),
     "ego_shape": (EGO_SHAPE_DIM,),
+    "lateral_acceleration_limit": (EGO_CONDITION_DIM,),
     "turn_indicators": (TURN_INDICATOR_HISTORY_LENGTH,),
 }

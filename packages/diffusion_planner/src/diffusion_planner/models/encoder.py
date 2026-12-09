@@ -14,6 +14,7 @@ from diffusion_planner.data.dimensions import (
     AGENT_LABEL_DIM,
     AGENT_POSE_DIM,
     AGENT_SHAPE_DIM,
+    EGO_CONDITION_DIM,
     EGO_HISTORY_LENGTH,
     EGO_SHAPE_DIM,
     EGO_STEERING_INDEX,
@@ -616,6 +617,31 @@ class EgoShapeEncoder(nn.Module):
         return _mask_invalid(features, invalid_mask)
 
 
+class EgoConditionEncoder(nn.Module):
+    """Encode the ego driving conditions, scalars that tell the planner how to drive
+    (the lateral acceleration limit), into one token."""
+
+    def __init__(self, condition_dim: int, hidden_dim: int) -> None:
+        super().__init__()
+        self.condition_encoder = FloatVectorEncoder(condition_dim, hidden_dim)
+        self.element_embedding = _element_embedding(hidden_dim)
+
+    def forward(self, conditions: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Encode the ego conditions.
+
+        Args:
+            conditions: Ego conditions with shape `(B, C)`.
+
+        Returns:
+            Tokens with shape `(B, H)` and masks with shape `(B,)`.
+        """
+        invalid_mask = torch.zeros(
+            conditions.shape[0], dtype=torch.bool, device=conditions.device
+        )
+        features = self.condition_encoder(conditions) + self.element_embedding
+        return _mask_invalid(features, invalid_mask)
+
+
 class FusionEncoder(nn.Module):
     """Fuse scene tokens with padding-aware self-attention."""
 
@@ -738,6 +764,7 @@ class SceneEncoder(nn.Module):
         )
         self.goal_pose_encoder = GoalPoseEncoder(hidden_dim, goal_max_distance)
         self.ego_shape_encoder = EgoShapeEncoder(hidden_dim)
+        self.ego_condition_encoder = EgoConditionEncoder(EGO_CONDITION_DIM, hidden_dim)
         self.fusion_encoder = FusionEncoder(
             hidden_dim, num_heads, fusion_depth, dropout
         )
@@ -771,11 +798,12 @@ class SceneEncoder(nn.Module):
     def _encode_frame_tokens(
         self, input_data: dict[str, torch.Tensor]
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """The tokens `(B, SCENE_FRAME_TOKENS, H)` and masks every frame has: ego history, goal pose, ego shape, then the route waypoint tokens."""
+        """The tokens `(B, SCENE_FRAME_TOKENS, H)` and masks every frame has: ego history, goal pose, ego shape, ego conditions, then the route waypoint tokens."""
         encoded = (
             self.ego_history_encoder(input_data["ego_agent_past"]),
             self.goal_pose_encoder(input_data["goal_pose"]),
             self.ego_shape_encoder(input_data["ego_shape"]),
+            self.ego_condition_encoder(input_data["lateral_acceleration_limit"]),
         )
         route_tokens, route_mask = self.route_waypoint_encoder(
             input_data["route_waypoints"]
