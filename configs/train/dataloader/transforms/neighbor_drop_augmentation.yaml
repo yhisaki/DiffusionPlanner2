@@ -1,0 +1,11 @@
+# Runs first, on the recorded ego future: with `probability` per frame, drops each neighbor
+# independently with a probability set by the minimum distance between the ego and neighbor
+# bounding boxes, checked every 1 s from now to 8 s ahead (min_drop_probability up to
+# near_distance, max_drop_probability from far_distance, linear in between). Neighbors the ego
+# comes close to are kept, so the ego labels stay consistent with the scene.
+_target_: diffusion_planner.data.transforms.PlannerNeighborDropAugmentation
+probability: 0.5
+near_distance: 20.0
+far_distance: 80.0
+min_drop_probability: 0.0
+max_drop_probability: 0.5

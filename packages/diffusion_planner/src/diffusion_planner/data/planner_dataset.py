@@ -26,8 +26,9 @@ from .h5_layout import (
 from .transforms import Transform
 
 REQUIRED_INDEX_COLUMNS = frozenset({"h5_path", "frame_index", "frame_time_ns"})
-# Labels in the shards that training does not use; they are not read.
-UNUSED_KEYS = ("neighbor_agents_future",)
+# Labels in the shards that only the transforms use: read with the neighbor slot group, so they
+# are trimmed to the same slots, and removed after the transforms, before collation.
+TRANSFORM_ONLY_KEYS = ("neighbor_agents_future",)
 
 
 class PlannerDataset(Dataset[dict[str, torch.Tensor]]):
@@ -104,7 +105,9 @@ class PlannerDataset(Dataset[dict[str, torch.Tensor]]):
         for transform in self._transforms:
             frame_arrays = transform(frame_arrays)
         return {
-            key: torch.from_numpy(frame_arrays[key]) for key in sorted(frame_arrays)
+            key: torch.from_numpy(frame_arrays[key])
+            for key in sorted(frame_arrays)
+            if key not in TRANSFORM_ONLY_KEYS
         }
 
     def _resolve_h5_path(self, index: int) -> Path:
@@ -136,11 +139,11 @@ class PlannerDataset(Dataset[dict[str, torch.Tensor]]):
             )
         reader = self._readers.get(layout)
         if reader is None:
-            reader = TrimmedFrameReader(
-                layout,
-                (keys for keys, _ in packing.SLOT_GROUPS.values()),
-                skip_keys=UNUSED_KEYS,
+            groups = {group: keys for group, (keys, _) in packing.SLOT_GROUPS.items()}
+            groups["neighbors"] = groups["neighbors"] + tuple(
+                key for key in TRANSFORM_ONLY_KEYS if key in layout.keys
             )
+            reader = TrimmedFrameReader(layout, groups.values())
             self._readers[layout] = reader
         shard = (int(num_frames), reader, chunks)
         self._shards[path] = shard
