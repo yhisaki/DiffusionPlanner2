@@ -1,16 +1,29 @@
 _target_: diffusion_planner.data.transforms.PlannerEgoStateAugmentation
 # Each case has its own pose, speed and steering settings.
+# A pose or steering offset range is either [low, high] or {straight: [low, high], curve: [low, high]};
+# the latter is interpolated by the curve severity from the case's curvature (0 straight, 1 sharp curve).
 normal_case:
+  curvature:
+    # Curvature [1/m] at and above which the severity is 1 (radius 20 m: about 13 deg of steering on J6).
+    reference_curvature: 0.05
+    # The curvature is the current yaw rate over the speed; at or below this speed it is 0.
+    min_speed_mps: 1.0
   pose:
     probability: 0.2
     longitudinal_offset_range: [0.0, 0.0]
-    lateral_offset_range: [-0.7, 0.7]
-    yaw_offset_range: [-0.0872665, 0.0872665]
+    lateral_offset_range:
+      straight: [-0.3, 0.3]
+      curve: [-1.5, 1.5]
+    yaw_offset_range:
+      straight: [-0.0349066, 0.0349066]  # 2 deg
+      curve: [-0.261799, 0.261799]  # 15 deg
   speed:
     scale_range: [0.8, 1.8]
     probability: 0.5
   steering:
-    offset_range: [-0.05, 0.05]
+    offset_range:
+      straight: [-0.02, 0.02]
+      curve: [-0.261799, 0.261799]  # 15 deg
     probability: 0.5
 stopped_in_intersection:
   stopped_speed_threshold: 0.1
