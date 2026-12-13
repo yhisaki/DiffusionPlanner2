@@ -3,68 +3,25 @@ project(diffusion_planner_adapter LANGUAGES CXX)
 
 include(GNUInstallDirs)
 
-find_package(tl-expected CONFIG REQUIRED)
 find_package(Boost REQUIRED)
-find_package(Eigen3 REQUIRED)
-find_package(xtensor REQUIRED)
 if(SKBUILD)
   # `uv sync` builds the Python wheel. Use installed dependencies when CMake finds them and
-  # fetch the pinned versions only otherwise.
+  # build the pinned or bundled versions only otherwise.
   set(DIFFUSION_PLANNER_ADAPTER_WITH_PYTHON ON)
   set(CMAKE_INSTALL_RPATH "$ORIGIN")
   # Keep the build-time paths of non-bundled libraries, such as a ROS Lanelet2 install.
   set(CMAKE_INSTALL_RPATH_USE_LINK_PATH ON)
-
-  # Use an installed Lanelet2 (for example from a sourced ROS environment) when found, and
-  # otherwise build the bundled core and IO libraries and the Autoware regulatory element
-  # types, and ship them next to the extension. lanelet2_io finds lanelet2_core, so both
-  # come from the same install.
-  find_package(lanelet2_io QUIET)
-  set(adapter_bundled_lanelet2 OFF)
-  if(lanelet2_io_FOUND)
-    find_package(lanelet2_core REQUIRED)
-  else()
-    set(LANELET2_BUNDLED_LIBRARY_DESTINATION "${PROJECT_NAME}")
-    add_subdirectory(third_party/lanelet2)
-    add_subdirectory(third_party/autoware_lanelet2_extension)
-    set(adapter_bundled_lanelet2 ON)
-  endif()
-  message(STATUS "Lanelet2 bundled: ${adapter_bundled_lanelet2}")
-  include(FetchContent)
-  # Reuse sources already fetched into the build directory instead of updating them.
-  set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
-
-  find_package(t4scene 1.0 CONFIG QUIET)
-  set(adapter_fetched_t4scene OFF)
-  if(NOT t4scene_FOUND)
-    # Fetched SDK libraries are bundled next to the extension.
-    set(T4SCENE_WITH_MAPS ON)
-    FetchContent_Declare(t4scene
-      GIT_REPOSITORY https://github.com/tier4/T4Scene.git
-      GIT_TAG v1.0.0
-      GIT_SHALLOW TRUE
-      SOURCE_SUBDIR t4scene)
-    FetchContent_MakeAvailable(t4scene)
-    set(adapter_fetched_t4scene ON)
-  endif()
-
-  # Headers from uv's temporary build environment would leave dangling include paths in
-  # compile_commands.json, so pybind11 is not a Python build requirement.
-  find_package(pybind11 2.12 CONFIG QUIET)
-  if(NOT pybind11_FOUND)
-    FetchContent_Declare(pybind11
-      GIT_REPOSITORY https://github.com/pybind/pybind11.git
-      GIT_TAG v3.0.1
-      GIT_SHALLOW TRUE)
-    FetchContent_MakeAvailable(pybind11)
-  endif()
-  message(STATUS "t4scene fetched: ${adapter_fetched_t4scene}, pybind11 found: ${pybind11_FOUND}")
+  include(cmake/uv_dependencies.cmake)
 
   # Expose the compilation database where clangd looks for it: <package>/build/.
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/build")
   file(CREATE_LINK "${CMAKE_BINARY_DIR}/compile_commands.json"
     "${CMAKE_CURRENT_SOURCE_DIR}/build/compile_commands.json" SYMBOLIC)
 else()
+  find_package(tl-expected CONFIG REQUIRED)
+  find_package(Eigen3 REQUIRED)
+  # Load xtensor before the Lanelet2 package adds its legacy CMake find modules.
+  find_package(xtensor REQUIRED)
   find_package(lanelet2_core REQUIRED)
   find_package(t4scene 1.0 CONFIG REQUIRED)
 endif()

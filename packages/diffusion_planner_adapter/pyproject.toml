@@ -28,6 +28,7 @@ install.components = ["python"]
 cache-keys = [
     { file = "pyproject.toml" },
     { file = "CMakeLists.txt" },
+    { file = "cmake/*.cmake" },
     { file = "cpp/include/**/*.hpp" },
     { file = "cpp/src/**/*" },
     { file = "python/**/*.py" },
