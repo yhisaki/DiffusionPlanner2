@@ -7,6 +7,9 @@ include(FetchContent)
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
 # Fetched static libraries are linked into the shared libraries of the wheel.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+# Fetched projects such as tl-expected and pugixml include CTest, which would otherwise
+# create BUILD_TESTING with ON and enable the adapter's tests, which need GTest.
+set(BUILD_TESTING OFF CACHE BOOL "Build the Diffusion Planner adapter tests")
 
 set(adapter_provided_dir "${CMAKE_BINARY_DIR}/provided")
 
