@@ -32,6 +32,7 @@ cache-keys = [
     { file = "cpp/src/**/*" },
     { file = "python/**/*.py" },
     { file = "config/*.yaml" },
+    { file = "third_party/**/*" },
     { git = { commit = true } },
 ]
 

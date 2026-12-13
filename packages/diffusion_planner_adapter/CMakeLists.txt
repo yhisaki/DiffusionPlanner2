@@ -7,7 +7,6 @@ find_package(tl-expected CONFIG REQUIRED)
 find_package(Boost REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(xtensor REQUIRED)
-find_package(lanelet2_core REQUIRED)
 if(SKBUILD)
   # `uv sync` builds the Python wheel. Use installed dependencies when CMake finds them and
   # fetch the pinned versions only otherwise.
@@ -15,6 +14,22 @@ if(SKBUILD)
   set(CMAKE_INSTALL_RPATH "$ORIGIN")
   # Keep the build-time paths of non-bundled libraries, such as a ROS Lanelet2 install.
   set(CMAKE_INSTALL_RPATH_USE_LINK_PATH ON)
+
+  # Use an installed Lanelet2 (for example from a sourced ROS environment) when found, and
+  # otherwise build the bundled core and IO libraries and the Autoware regulatory element
+  # types, and ship them next to the extension. lanelet2_io finds lanelet2_core, so both
+  # come from the same install.
+  find_package(lanelet2_io QUIET)
+  set(adapter_bundled_lanelet2 OFF)
+  if(lanelet2_io_FOUND)
+    find_package(lanelet2_core REQUIRED)
+  else()
+    set(LANELET2_BUNDLED_LIBRARY_DESTINATION "${PROJECT_NAME}")
+    add_subdirectory(third_party/lanelet2)
+    add_subdirectory(third_party/autoware_lanelet2_extension)
+    set(adapter_bundled_lanelet2 ON)
+  endif()
+  message(STATUS "Lanelet2 bundled: ${adapter_bundled_lanelet2}")
   include(FetchContent)
   # Reuse sources already fetched into the build directory instead of updating them.
   set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
@@ -50,6 +65,7 @@ if(SKBUILD)
   file(CREATE_LINK "${CMAKE_BINARY_DIR}/compile_commands.json"
     "${CMAKE_CURRENT_SOURCE_DIR}/build/compile_commands.json" SYMBOLIC)
 else()
+  find_package(lanelet2_core REQUIRED)
   find_package(t4scene 1.0 CONFIG REQUIRED)
 endif()
 
@@ -70,6 +86,12 @@ target_link_libraries(${PROJECT_NAME}
   PUBLIC Eigen3::Eigen lanelet2_core::lanelet2_core t4scene::data tl::expected xtensor
   PRIVATE Boost::boost
 )
+if(adapter_bundled_lanelet2)
+  # No adapter symbol comes from this library; it only registers the Autoware regulatory
+  # element types when loaded. Keep it as a dependency so maps that use them can be decoded.
+  target_link_libraries(${PROJECT_NAME} PRIVATE
+    -Wl,--no-as-needed autoware_lanelet2_regulatory_elements -Wl,--as-needed)
+endif()
 
 install(DIRECTORY cpp/include/diffusion_planner_adapter DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(TARGETS ${PROJECT_NAME} EXPORT diffusion_planner_targets)
