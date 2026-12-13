@@ -1,7 +1,7 @@
 # Dependencies of the uv (scikit-build) build. Each one is taken from an install when CMake
 # finds it, for example from the system or a sourced ROS environment, and is otherwise built
-# from a pinned source. Only a compiler, CMake, Git, Python headers, Boost, Protobuf and
-# OpenSSL must be installed.
+# from a pinned source. Only a compiler, CMake, Git, Python headers, Boost headers, Protobuf
+# and OpenSSL must be installed.
 include(FetchContent)
 # Reuse sources already fetched into the build directory instead of updating them.
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
@@ -87,6 +87,7 @@ endif()
 # lanelet2_io finds lanelet2_core, so both come from the same install.
 adapter_find_package(lanelet2_io)
 set(adapter_bundled_lanelet2 OFF)
+set(LANELET2_BUNDLED_WITH_BIN OFF)
 if(lanelet2_io_FOUND)
   find_package(lanelet2_core REQUIRED)
 else()
@@ -136,3 +137,7 @@ if(TARGET adapter_eigen)
   install(EXPORT adapter_fetched_targets DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/adapter_fetched")
 endif()
 message(STATUS "Built from source: ${adapter_fetched}; bundled Lanelet2: ${adapter_bundled_lanelet2}")
+if(adapter_bundled_lanelet2 AND NOT LANELET2_BUNDLED_WITH_BIN)
+  message(STATUS "Boost.Serialization not found: the bundled Lanelet2 reads and writes OSM "
+    "maps only, without the binary .bin format (T4Scene LANELET2_BIN)")
+endif()
