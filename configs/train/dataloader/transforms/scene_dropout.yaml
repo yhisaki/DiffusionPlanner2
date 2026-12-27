@@ -1,0 +1,33 @@
+# Runs first, on the recorded labels: takes away what stays off the ego corridor (the route ahead
+# plus the recorded ego path), judged with the recorded futures. Distances in metres.
+_target_: diffusion_planner.data.transforms.PlannerSceneDropout
+enabled: false
+# Gap between the corridor and a neighbor at its closest: always kept below near, irrelevant
+# above far.
+neighbor_range:
+  _target_: diffusion_planner.data.transforms.scene_dropout.RelevanceRange
+  near_distance: 5.0
+  far_distance: 15.0
+# Followers of the ego are removed with this chance, at any distance.
+follower_drop_probability: 0.5
+# Per frame: nothing changes / all irrelevant neighbors are removed / they are swapped for those
+# of another frame. The remaining frames are thinned at a random rate. Every frame gets the dropout.
+clean_probability: 0.0
+remove_probability: 0.45
+swap_probability: 0.4
+donor_frames: 64
+# A neighbor moving at its last recorded pose goes on straight for this long.
+extrapolation_seconds: 4.0
+# Lanes without a traffic light, road borders, stop lines and intersection areas.
+map_range:
+  _target_: diffusion_planner.data.transforms.scene_dropout.RelevanceRange
+  near_distance: 10.0
+  far_distance: 30.0
+map_clean_probability: 0.0
+map_remove_probability: 0.4
+# In this share of frames, elements in the same region_size cell are dropped or kept together.
+region_probability: 0.5
+region_size: 25.0
+history_probability: 1.0
+history_neighbor_probability: 0.5
+min_history_steps: 10

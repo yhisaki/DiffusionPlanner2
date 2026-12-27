@@ -9,6 +9,7 @@ from .goal import PlannerGoalTransform
 from .ilqr_refinement import PlannerILQRRefinement
 from .normalization import PlannerDataNormalizer
 from .pose_augmentation import apply_pose_augmentation
+from .scene_dropout import PlannerSceneDropout
 from .start_decision_augmentation import PlannerStartDecisionAugmentation
 from .traffic_light import (
     FillUnknownTrafficLightFutures,
@@ -28,6 +29,7 @@ __all__ = [
     "PlannerGoalTransform",
     "PlannerILQRRefinement",
     "PoseAugmentationCase",
+    "PlannerSceneDropout",
     "PlannerStartDecisionAugmentation",
     "PlannerTurnIndicatorAugmentation",
     "Transform",

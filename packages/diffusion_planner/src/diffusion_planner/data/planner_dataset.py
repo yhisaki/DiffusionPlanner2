@@ -26,8 +26,9 @@ from .h5_layout import (
 from .transforms import Transform
 
 REQUIRED_INDEX_COLUMNS = frozenset({"h5_path", "frame_index", "frame_time_ns"})
-# Labels in the shards that training does not use; they are not read.
-UNUSED_KEYS = ("neighbor_agents_future",)
+# A label in the shards that the model does not use; it is read only for a transform with
+# `needs_neighbor_future`, which removes it.
+NEIGHBOR_FUTURE_KEY = "neighbor_agents_future"
 
 
 class PlannerDataset(Dataset[dict[str, torch.Tensor]]):
@@ -67,6 +68,10 @@ class PlannerDataset(Dataset[dict[str, torch.Tensor]]):
             raise ValueError("Parquet index contains a negative frame_index")
 
         self._transforms = tuple(transforms)
+        self._read_neighbor_future = any(
+            getattr(transform, "needs_neighbor_future", False)
+            for transform in self._transforms
+        )
         self._shards: dict[Path, tuple[int, TrimmedFrameReader, PackedChunks]] = {}
         self._readers: dict[PackedLayout, TrimmedFrameReader] = {}
         self._frame_keys: tuple[str, ...] | None = None
@@ -138,8 +143,13 @@ class PlannerDataset(Dataset[dict[str, torch.Tensor]]):
         if reader is None:
             reader = TrimmedFrameReader(
                 layout,
-                (keys for keys, _ in packing.SLOT_GROUPS.values()),
-                skip_keys=UNUSED_KEYS,
+                (
+                    (*keys, NEIGHBOR_FUTURE_KEY)
+                    if group == "neighbors" and self._read_neighbor_future
+                    else keys
+                    for group, (keys, _) in packing.SLOT_GROUPS.items()
+                ),
+                skip_keys=() if self._read_neighbor_future else (NEIGHBOR_FUTURE_KEY,),
                 bit_keys=packing.TRAFFIC_LIGHT_KEYS,
             )
             self._readers[layout] = reader
