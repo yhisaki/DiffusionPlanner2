@@ -20,7 +20,7 @@ training:
   time_mean: -0.4
   time_std: 1.0
   time_epsilon: 1.0e-5
-  noise_scale: 1.0
+  noise_scale: 0.001
   log_interval: 200
   checkpoint_interval: 2000
   max_steps_ahead: 2
